@@ -1,0 +1,6 @@
+node_modules/
+data/*.db
+data/*.db-*
+
+# Real inventory data (do not commit)
+plantillas/Terminales_Toluca_19_07_2026.xlsx

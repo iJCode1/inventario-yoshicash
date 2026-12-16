@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventario de terminales SPIN</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo">SPIN</span>
+      <div><h1>Inventario de terminales</h1><p>Control por temporada · Liga MX</p></div>
+    </div>
+    <nav id="nav">
+      <a href="#recinto" data-v="recinto">En recinto <b id="n-recinto">0</b></a>
+      <a href="#enviadas" data-v="enviadas">Enviadas <b id="n-enviadas">0</b></a>
+      <a href="#danadas" data-v="danadas">Dañadas <b id="n-danadas">0</b></a>
+      <a href="#cargar" data-v="cargar" class="cta">Cargar datos</a>
+    </nav>
+  </header>
+
+  <main id="main"></main>
+
+  <dialog id="modal">
+    <div class="modal-head"><h2 id="m-title"></h2><button id="m-close" aria-label="Cerrar">×</button></div>
+    <div id="m-body"></div>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>

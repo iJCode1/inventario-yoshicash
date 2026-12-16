@@ -1,0 +1,13 @@
+{
+  "name": "inventario-spin",
+  "version": "1.0.0",
+  "description": "Control de inventario de terminales SPIN (Liga MX): recinto, enviadas y dañadas, con carga masiva desde Google Sheets / Excel / CSV.",
+  "private": true,
+  "main": "server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "plantilla": "node --disable-warning=ExperimentalWarning scripts/plantilla.js",
+    "demo": "node --disable-warning=ExperimentalWarning scripts/demo.js"
+  }
+}
