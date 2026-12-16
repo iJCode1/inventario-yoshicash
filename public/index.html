@@ -3,24 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Inventario de terminales SPIN</title>
+  <title>YoshiCash · Inventario de terminales SPIN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
+  <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <span class="logo">SPIN</span>
-      <div><h1>Inventario de terminales</h1><p>Control por temporada · Liga MX</p></div>
-    </div>
-    <nav id="nav">
-      <a href="#recinto" data-v="recinto">En recinto <b id="n-recinto">0</b></a>
-      <a href="#enviadas" data-v="enviadas">Enviadas <b id="n-enviadas">0</b></a>
-      <a href="#danadas" data-v="danadas">Dañadas <b id="n-danadas">0</b></a>
-      <a href="#cargar" data-v="cargar" class="cta">Cargar datos</a>
-    </nav>
-  </header>
+  <div class="app">
+    <aside class="side">
+      <div class="brand">
+        <span class="brand-logo"><img src="/logo.svg" alt="YoshiCash"></span>
+        <small>Inventario de terminales SPIN</small>
+      </div>
 
-  <main id="main"></main>
+      <div class="side-label">Terminales</div>
+      <nav id="nav">
+        <a href="#recinto" data-v="recinto">
+          <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
+          <span>En recinto</span><b id="n-recinto">0</b></a>
+        <a href="#enviadas" data-v="enviadas">
+          <svg viewBox="0 0 24 24"><path d="M14 18V6a1 1 0 0 0-1-1H3v12h2m9 0H9m5 0h1m0-9h3l3 4v5h-2m-6 0a2 2 0 1 0 4 0m-4 0a2 2 0 1 1 4 0M5 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>
+          <span>Enviadas</span><b id="n-enviadas">0</b></a>
+        <a href="#danadas" data-v="danadas">
+          <svg viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          <span>Dañadas</span><b id="n-danadas">0</b></a>
+      </nav>
+
+      <div class="side-label">Carga</div>
+      <nav>
+        <a href="#cargar" data-v="cargar">
+          <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <span>Cargar datos</span></a>
+      </nav>
+
+      <div class="side-foot">
+        <button id="theme" class="side-btn">
+          <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <span id="theme-label">Modo oscuro</span></button>
+      </div>
+    </aside>
+
+    <main id="main"></main>
+  </div>
 
   <dialog id="modal">
     <div class="modal-head"><h2 id="m-title"></h2><button id="m-close" aria-label="Cerrar">×</button></div>

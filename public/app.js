@@ -30,44 +30,108 @@ async function refreshCounts() {
 }
 
 /* ---------------------------- vistas de tabla ---------------------------- */
+const ICON = {
+  download: '<svg viewBox="0 0 24 24"><path d="M12 4v12m0 0 5-5m-5 5-5-5M4 20h16"/></svg>',
+  upload: '<svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+};
+
 async function renderTabla(key) {
   const v = VIEWS[key];
   const [rows, res] = await Promise.all([api('/api/terminales?estado=' + v.estado), refreshCounts()]);
-  let sort = { k: null, dir: 1 }, filtro = '';
+  let sort = { k: null, dir: 1 }, campo = '*', filtro = '', page = 1;
+  let size = 25;
+  try { size = Number(localStorage.getItem('psize')) || 25; } catch (e) {}
   $('#main').innerHTML = `
-    <div class="stats">
-      <div class="stat"><b>${res.total}</b><span>Total registradas</span></div>
-      <div class="stat"><b>${res.en_recinto}</b><span>En recinto</span></div>
-      <div class="stat"><b>${res.enviada}</b><span>Enviadas</span></div>
-      <div class="stat"><b>${res.danada}</b><span>Dañadas</span></div>
-    </div>
-    <section class="card">
-      <h2>${v.titulo}</h2><p class="sub">${v.desc}</p>
-      ${key === 'enviadas' && res.porDestino.length ? `<div class="chips">${res.porDestino.map((d) => `<span class="chip">${esc(d.destino)}: ${d.n}</span>`).join('')}</div>` : ''}
-      <div class="tools">
-        <input type="search" id="q" placeholder="Buscar por ID, serie, destino, evento…">
-        <span class="count" id="cnt"></span>
-        <button id="exp">Exportar CSV</button>
+    <div class="page-head">
+      <h1>${v.titulo}</h1>
+      <div class="actions">
+        <button class="icon-btn" id="exp" title="Exportar a CSV" aria-label="Exportar a CSV">${ICON.download}</button>
+        <a class="icon-btn" href="#cargar" title="Cargar datos" aria-label="Cargar datos">${ICON.upload}</a>
       </div>
-      <div class="tablewrap"><table><thead><tr>${v.cols.map(([k, l]) => `<th data-k="${k}">${l}</th>`).join('')}</tr></thead><tbody id="tb"></tbody></table></div>
-    </section>`;
-  const draw = () => {
-    let data = rows.filter((r) => !filtro || Object.values(r).some((x) => String(x ?? '').toLowerCase().includes(filtro)));
-    if (sort.k) data = [...data].sort((a, b) => String(a[sort.k] ?? '').localeCompare(String(b[sort.k] ?? ''), 'es', { numeric: true }) * sort.dir);
-    $('#cnt').textContent = `${data.length} de ${rows.length}`;
-    $('#tb').innerHTML = data.length ? data.map((r) => `<tr data-id="${esc(r.id)}">${v.cols.map(([k]) =>
-      `<td class="${k === 'id' ? 'mono' : ['notas', 'evento'].includes(k) ? 'wrap' : ''}">${esc(k === 'notas' ? r[k] || 'Sin Nota' : r[k])}</td>`).join('')}</tr>`).join('')
-      : `<tr><td colspan="${v.cols.length}" class="empty">Sin terminales en esta vista.</td></tr>`;
+    </div>
+    <p class="muted" style="margin-bottom:0">${v.desc}</p>
+    ${key === 'enviadas' && res.porDestino.length ? `<div class="chips">${res.porDestino.map((d) => `<span class="chip">${esc(d.destino)}: ${d.n}</span>`).join('')}</div>` : ''}
+    <div class="filters">
+      <select id="campo"><option value="*">Todos los campos</option>${v.cols.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
+      <input type="search" id="q" placeholder="Escribe y presiona enter">
+      <button class="icon-btn" id="go" aria-label="Buscar">${ICON.search}</button>
+      <span class="spacer"></span>
+      <button class="link" id="clear">${ICON.trash} Limpiar filtros</button>
+    </div>
+    <div class="table-card"><table><thead><tr>${v.cols.map(([k, l]) => `<th data-k="${k}">${l}</th>`).join('')}</tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="pager" id="pager"></div>`;
+
+  const pintarPager = (total, pages, from, shown) => {
+    const nums = [];
+    [1, page - 2, page - 1, page, page + 1, page + 2, pages].forEach((n) => { if (n >= 1 && n <= pages && !nums.includes(n)) nums.push(n); });
+    nums.sort((a, b) => a - b);
+    let btns = '', prev = 0;
+    for (const n of nums) {
+      if (n - prev > 1) btns += '<span class="gap">…</span>';
+      btns += `<button class="pg ${n === page ? 'cur' : ''}" data-p="${n}">${n}</button>`;
+      prev = n;
+    }
+    $('#pager').innerHTML = `
+      <div>${total ? `Mostrando ${from + 1}–${from + shown} de ${total} terminales${total !== rows.length ? ` (filtradas de ${rows.length})` : ''}` : 'Sin resultados'}</div>
+      <div class="pnav">
+        <label class="psize">Filas por página <select id="psize">${[10, 25, 50, 100].map((n) => `<option ${n === size ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <button class="pg" data-p="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="Anterior">‹</button>${btns}<button class="pg" data-p="${page + 1}" ${page >= pages ? 'disabled' : ''} aria-label="Siguiente">›</button>
+      </div>`;
   };
+
+  const DIM = ['Sin Nota', 'Sin Definir'];
+  const draw = () => {
+    let data = rows.filter((r) => {
+      if (!filtro) return true;
+      const vals = campo === '*' ? Object.values(r) : [r[campo]];
+      return vals.some((x) => String(x ?? '').toLowerCase().includes(filtro));
+    });
+    if (sort.k) data = [...data].sort((a, b) => String(a[sort.k] ?? '').localeCompare(String(b[sort.k] ?? ''), 'es', { numeric: true }) * sort.dir);
+    const total = data.length, pages = Math.max(1, Math.ceil(total / size));
+    if (page > pages) page = pages;
+    const from = total ? (page - 1) * size : 0;
+    data = data.slice(from, from + size);
+    pintarPager(total, pages, from, data.length);
+    document.querySelectorAll('th[data-k]').forEach((th) => {
+      th.classList.toggle('sorted', th.dataset.k === sort.k);
+      th.classList.toggle('desc', th.dataset.k === sort.k && sort.dir < 0);
+    });
+    $('#tb').innerHTML = data.length ? data.map((r) => `<tr data-id="${esc(r.id)}">${v.cols.map(([k]) => {
+      let val = k === 'notas' ? r[k] || 'Sin Nota' : r[k];
+      if (val == null || val === '') val = '-';
+      const cls = [k === 'id' ? 'mono' : '', ['notas', 'evento'].includes(k) ? 'wrap' : '', DIM.includes(val) || val === '-' ? 'dim' : ''].join(' ').trim();
+      return `<td class="${cls}">${esc(val)}</td>`;
+    }).join('')}</tr>`).join('')
+      : `<tr><td colspan="${v.cols.length}" class="empty">No hay terminales que coincidan.</td></tr>`;
+  };
+  const aplicar = () => { page = 1; campo = $('#campo').value; filtro = $('#q').value.trim().toLowerCase(); draw(); };
   draw();
-  $('#q').oninput = (e) => { filtro = e.target.value.trim().toLowerCase(); draw(); };
+  $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') aplicar(); });
+  $('#q').addEventListener('input', (e) => { if (!e.target.value) aplicar(); });
+  $('#pager').onclick = (e) => {
+    const b = e.target.closest('button[data-p]');
+    if (!b || b.disabled) return;
+    page = Number(b.dataset.p); draw();
+    $('.table-card').scrollIntoView({ block: 'nearest' });
+  };
+  $('#pager').onchange = (e) => {
+    if (e.target.id !== 'psize') return;
+    size = Number(e.target.value); page = 1;
+    try { localStorage.setItem('psize', String(size)); } catch (err) {}
+    draw();
+  };
+  $('#go').onclick = aplicar;
+  $('#campo').onchange = aplicar;
+  $('#clear').onclick = () => { $('#q').value = ''; $('#campo').value = '*'; aplicar(); };
   document.querySelectorAll('th[data-k]').forEach((th) => th.onclick = () => {
-    sort = { k: th.dataset.k, dir: sort.k === th.dataset.k ? -sort.dir : 1 }; draw();
+    sort = { k: th.dataset.k, dir: sort.k === th.dataset.k ? -sort.dir : 1 }; page = 1; draw();
   });
   $('#tb').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) abrirDetalle(tr.dataset.id); };
   $('#exp').onclick = () => {
     const q = (x) => '"' + String(x ?? '').replace(/"/g, '""') + '"';
-    const csv = '﻿' + [v.cols.map(([, l]) => q(l)).join(','), ...rows.map((r) => v.cols.map(([k]) => q(r[k])).join(','))].join('\r\n');
+    const csv = '\uFEFF' + [v.cols.map(([, l]) => q(l)).join(','), ...rows.map((r) => v.cols.map(([k]) => q(k === 'notas' ? r[k] || 'Sin Nota' : r[k])).join(','))].join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = `terminales_${key}_${new Date().toISOString().slice(0, 10)}.csv`;
@@ -88,8 +152,8 @@ async function abrirDetalle(id) {
 /* ---------------------------- carga masiva ---------------------------- */
 function renderCargar() {
   $('#main').innerHTML = `
-    <section class="card">
-      <h2>Carga masiva</h2>
+    <div class="page-head"><h1>Carga masiva</h1></div>
+    <section class="card" style="margin-top:16px">
       <p class="sub">Trabaja en Google Sheets con tres pestañas (<b>Altas</b>, <b>Movimientos</b>, <b>Danadas</b>), descárgalo como Excel y súbelo aquí.</p>
       <div class="steps">
         <div><h3>1 · Descarga la plantilla</h3>
@@ -162,6 +226,13 @@ async function route() {
     else await renderTabla(VIEWS[v] ? v : 'recinto');
   } catch (e) { $('#main').innerHTML = `<div class="card"><div class="msg bad">${esc(e.message)}</div></div>`; }
 }
+const setTheme = (t) => {
+  document.documentElement.dataset.theme = t;
+  $('#theme-label').textContent = t === 'dark' ? 'Modo claro' : 'Modo oscuro';
+  try { localStorage.setItem('theme', t); } catch (e) {}
+};
+setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+$('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 $('#m-close').onclick = () => $('#modal').close();
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') e.target.close(); });
 window.addEventListener('hashchange', route);
